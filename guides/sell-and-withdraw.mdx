@@ -13,12 +13,21 @@ Only you can do these.
 
 ## Sell stock
 
-Choose how much with the slider. Before you confirm, you see how many tokens you sell, about what they are worth, the **least** you accept and what stays.
+Choose how much with the slider. Before you confirm, you see:
+
+| In the window | Meaning |
+|---|---|
+| **You receive about** | What the trading pool would pay now |
+| **Last market price** | The price feed's last answer, and how old it is |
+| **Allowed slippage** | 0.5%, 2% or 5% |
+| **Refused if it pays less than** | Your minimum |
+| **Stays in your vault** | What you keep |
 
 - A sale pays the market price less the trading fee and price impact.
 - A sale that would pay less than your minimum is refused.
+- A sale well under the last market price asks you to confirm it. See [Prices and trading hours](/stocks/how-prices-are-checked#your-own-sales).
 - Your agent cannot spend the money from a sale.
-- Sales can pause [around weekends](/stocks/how-prices-are-checked). Withdrawing the tokens still works.
+- On the [earlier router](/stocks/how-prices-are-checked#vaults-on-the-earlier-router), sales pause around weekends. Withdrawing the tokens still works.
 
 ## Take everything out
 
@@ -32,7 +41,7 @@ In **Settings**, choose **Take everything out**. One signature does this in orde
     Unspent stock and Earn money move to what you can withdraw.
   </Step>
   <Step title="Sell your stocks (optional)">
-    The stocks in your basket are sold for USDC.
+    The stocks in your basket are sold for USDC, [checked against the reference price](/stocks/how-prices-are-checked#take-everything-out). There is no slippage choice: to choose, sell each stock first.
   </Step>
   <Step title="Leave Earn">
     As much of your position as the lending vault can pay now. The rest stays yours, to withdraw later.

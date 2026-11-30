@@ -3,27 +3,56 @@ title: "Prices and trading hours"
 description: "How trades are protected, and when they pause."
 ---
 
-A trading pool's price can be pushed around for a moment. OwnFlow therefore checks every purchase and sale against an outside **reference price**.
+A trading pool's price can be pushed around for a moment. OwnFlow's trading router therefore checks every rule-based purchase against a **reference price**, led by the stock's Chainlink price feed.
+
+## Rule-based purchases
+
+| Age of the feed's price | The reference price |
+|---|---|
+| 2 hours or less | The Chainlink feed |
+| Older, up to 4 days | The pool's 30-minute average, only while it is within **5%** of the feed's last price (**3%** for INTC) |
+| Older than 4 days, or the average is further away | None: nothing is bought |
 
 | Check | Rule |
 |---|---|
-| Reference price | The stock's Chainlink price feed |
-| Floor | A trade must return at least the reference amount, less the pool fee and **2%** |
-| Fresh price | A price older than **26 hours** is not used |
-| Healthy network | No trade while the Base sequencer is down, or for an hour after it returns |
+| Floor | A purchase must return at least the reference amount, less the pool fee and **2%** |
+| Healthy network | No purchase while the Base sequencer is down, or for an hour after it returns |
 
-A trade that fails a check does not happen. Your money or tokens stay in your vault.
+A purchase that fails a check does not happen. The USDC stays in your stock bucket.
+
+## Your own sales
+
+A sale you start is your decision, and the minimum you accept protects it.
+
+- The sell window shows what you would receive now, and the **last market price** with its age.
+- You choose the **allowed slippage**: 0.5%, 2% (the starting choice) or 5%.
+- A sale that would pay less than your minimum is refused.
+- If the sale would pay more than 3% under the last market price, or there is no price to compare with, you confirm **Sell at this price anyway**.
+- A sale does not need a fresh reference price, so you can sell while purchases are paused.
+
+## Take everything out
+
+Selling through [Take everything out](/guides/sell-and-withdraw#take-everything-out) has no slippage choice. Each sale is checked like a purchase: at least the reference amount, less the pool fee and 2%. A stock without a usable reference price stays in your vault.
 
 ## Weekends and holidays
 
 Stock tokens trade on Base at any hour, but the price feeds follow the stock market and stop updating while it is closed.
 
-- At the start of a weekend, trades continue for a while on the last price.
-- Once that price is older than 26 hours, **buying and selling through OwnFlow pause**. On recent weekends this lasted about a day.
-- Holidays can pause trading too.
-- Trading starts again by itself when the feed updates.
+- Purchases go on while the pool's average stays near the feed's last price, for up to 4 days.
+- If the pool moves further away, purchases of that stock pause until it comes back or the feed updates.
+- A long closure can last more than 4 days. Purchases then pause until the feed updates.
 
-During a pause you can still withdraw stock tokens and USDC, and use Earn. Your agents keep earning.
+<Warning>
+  While the market is closed, a trade can fill up to about **7%** away from the last price of the feed (about 5% for INTC), before the pool fee.
+</Warning>
+
+During a pause you can still sell, withdraw stock tokens and USDC, and use Earn. Your agents keep earning.
+
+## Vaults on the earlier router
+
+OwnFlow changed its trading router on 30 November 2026. A vault created before then keeps the earlier router until you change it. The app shows a **Switch router** card. Switching is your choice; your money, stocks and rules stay in your vault.
+
+On the earlier router, only the Chainlink feed is the reference, for purchases and for your sales. A price older than **26 hours** is not used, so buying and selling pause around weekends and holidays.
 
 <Note>
   These checks reduce the risk of a bad price. They do not remove market risk.

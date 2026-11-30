@@ -13,8 +13,14 @@ description: "Answers to common questions."
   <Accordion title="Why was nothing bought?">
     Check **Activity**. Common reasons: less than 0.50 USDC for a stock (two equal stocks need 1.00 USDC), the daily limit, a maximum weight, an unavailable stock or a paused vault.
   </Accordion>
+  <Accordion title="Why was nothing bought while the market is closed?">
+    The pool's price moved too far from the feed's last price, or that price is more than 4 days old. See [Prices and trading hours](/stocks/how-prices-are-checked). You can still sell and withdraw.
+  </Accordion>
   <Accordion title="Why can I not buy or sell on a weekend?">
-    The reference price is too old. See [Prices and trading hours](/stocks/how-prices-are-checked). You can still withdraw the tokens.
+    Your vault may use the earlier trading router. If the app shows **Switch router**, you can [change it](/stocks/how-prices-are-checked#vaults-on-the-earlier-router).
+  </Accordion>
+  <Accordion title="Why does a stock show Over max?">
+    Its share of your stock side is above its maximum, for example after you sold another stock. See [Stock rules](/concepts/stock-baskets#how-your-agent-buys).
   </Accordion>
   <Accordion title="Why is my Earn deposit not in the Morpho app?">
     Your vault made the deposit, not your wallet. See it on the Earn card, or look up your vault's address on Basescan.
@@ -40,6 +46,7 @@ description: "Answers to common questions."
 | Your vault is paused | You paused it. Withdrawals still work. |
 | Platform-wide pause | Automatic actions are off for everyone. You can still withdraw. |
 | Safe mode | Only your own actions work |
+| Switch router | A newer [trading router](/stocks/how-prices-are-checked#vaults-on-the-earlier-router) is offered |
 | A new version of the vault code | An [update](/safety/guarantees#updates-to-the-vault-code) was announced |
 | Bill due | Your running costs cannot pay a bill |
 | Agents paused | 0.50 USDC of running costs is unpaid |

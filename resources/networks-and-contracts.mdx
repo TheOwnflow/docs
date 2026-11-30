@@ -35,7 +35,8 @@ The source code of each one is verified on Basescan, so you can read it there.
 | VaultDispatcher | The small piece each vault points to. It asks the board for the code and runs it with your vault's money and settings. | [`0xe3D0088953628a70688fa4c1611CDf0F380b03F6`](https://basescan.org/address/0xe3D0088953628a70688fa4c1611CDf0F380b03F6) |
 | Vault code, version 1 | The rules of a vault: split, purchase, Earn, running costs and your own actions. | [`0xD00ADe7399dab86CfADfb0107E28e9c4E55eAA32`](https://basescan.org/address/0xD00ADe7399dab86CfADfb0107E28e9c4E55eAA32) |
 | Safe mode code | Your own actions only. Nothing automatic. | [`0x9F3f31cf542605830815dFa5F727AEC6ba54fbFc`](https://basescan.org/address/0x9F3f31cf542605830815dFa5F727AEC6ba54fbFc) |
-| Trading router | Checks every purchase and sale against a reference price and trades on the pool. | [`0xFeBc7fFDa459B4fF8D8F77e90696B95bE5E167c6`](https://basescan.org/address/0xFeBc7fFDa459B4fF8D8F77e90696B95bE5E167c6) |
+| Trading router, version 2 | Used by new vaults. [Checks trades](/stocks/how-prices-are-checked) and trades on the pool. | [`0x2B99E4283935F343F3C59C4782512B4c4bB79c43`](https://basescan.org/address/0x2B99E4283935F343F3C59C4782512B4c4bB79c43) |
+| Trading router, version 1 | Still approved, for vaults that have not switched. | [`0xFeBc7fFDa459B4fF8D8F77e90696B95bE5E167c6`](https://basescan.org/address/0xFeBc7fFDa459B4fF8D8F77e90696B95bE5E167c6) |
 | Forwarder | Carries the actions you sign, so you do not need gas. | [`0x3F54aA87be4BBC51B65406b93C09cFB1bD866d46`](https://basescan.org/address/0x3F54aA87be4BBC51B65406b93C09cFB1bD866d46) |
 
 Your vault has its own address. It is not in this list.
@@ -49,7 +50,7 @@ These contracts are not OwnFlow's. OwnFlow depends on them.
 | USDC | Circle | All payments and balances | [`0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`](https://basescan.org/address/0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913) |
 | Swap router | Aerodrome | Buying and selling stock tokens | [`0x9Ee35Bf1bd69a03c6F0393582030fCe8Bb93D418`](https://basescan.org/address/0x9Ee35Bf1bd69a03c6F0393582030fCe8Bb93D418) |
 | Pool factory | Aerodrome | Finding each stock's trading pool | [`0x9CB220581b91b0C83223012FE69688b92aD07a76`](https://basescan.org/address/0x9CB220581b91b0C83223012FE69688b92aD07a76) |
-| Sequencer uptime feed | Chainlink | Stopping trades while the Base sequencer is down | [`0xBCF85224fc0756B9Fa45aA7892530B47e10b6433`](https://basescan.org/address/0xBCF85224fc0756B9Fa45aA7892530B47e10b6433) |
+| Sequencer uptime feed | Chainlink | Stopping rule-based purchases while the Base sequencer is down | [`0xBCF85224fc0756B9Fa45aA7892530B47e10b6433`](https://basescan.org/address/0xBCF85224fc0756B9Fa45aA7892530B47e10b6433) |
 | Gauntlet USDC Prime | A Morpho vault (its curator is shown on Morpho) | Earn | [`0x050cE30b927Da55177A4914EC73480238BAD56f0`](https://basescan.org/address/0x050cE30b927Da55177A4914EC73480238BAD56f0) |
 
 Each stock also has a token contract and a Chainlink price feed. See [Supported stocks](/stocks/supported-stocks).
@@ -62,8 +63,11 @@ Agents are paid with [x402](https://www.x402.org). A payment service run by Coin
 |---|---|
 | Platform fee for a new vault | 1% of every split |
 | Waiting period before new vault code can reach a vault | 3 days. This one cannot be changed. |
-| How much worse than the reference price a trade may be | 2%, after the pool fee |
-| Oldest price a trade accepts | 26 hours |
+| How much worse than the reference price a purchase may be (router 2) | 2%, after the pool fee |
+| A feed price counts as fresh (router 2) | For 2 hours |
+| With an older feed price (router 2) | The pool's 30-minute average, within 5% of it (3% for INTC), for up to 4 days |
+| Your own sale (router 2) | The minimum you accept |
+| Oldest price a trade accepts (router 1) | 26 hours |
 
 ## Who controls these contracts
 

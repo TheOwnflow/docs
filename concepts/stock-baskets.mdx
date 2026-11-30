@@ -38,6 +38,9 @@ A new basket does not sell anything. A removed stock stays in your vault until y
 - It spends only the stock part of your vault.
 - Each purchase is at least 0.50 USDC.
 - A stock that is unavailable keeps its share in USDC for later.
+- A stock at or above its target is not bought.
+
+When you sell one stock, the others become a larger part of your stock side, and one can show **Over max**. Nothing is sold because of that: your agent buys the stocks below their targets first. A stock you sold is bought again while it stays in your basket, so remove it if you do not want that.
 
 ## Why a purchase is refused
 
