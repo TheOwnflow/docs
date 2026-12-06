@@ -1,0 +1,106 @@
+---
+title: "How agents work"
+description: "What an OwnFlow agent is, who owns it, and what happens on every paid call."
+---
+
+An **agent** on OwnFlow is a small paid service. A caller (a person, an app or another AI) sends it a request and pays a few cents in USDC. The agent does its work and answers. The money goes to the **vault** of the person who made the agent.
+
+OwnFlow sells nothing of its own. It provides the templates and the machinery, and **every agent is made by a user**.
+
+## Where an agent comes from
+
+<CardGroup cols={2}>
+  <Card title="From a template" icon="clone" href="/guides/build-from-a-template">
+    Pick a ready-made template in the app, set it up and publish it. No code.
+  </Card>
+  <Card title="From your own code" icon="code" href="/guides/build-your-own-agent">
+    Write it with the Agent SDK. OwnFlow reads it, then you publish it.
+  </Card>
+</CardGroup>
+
+Either way the result is the same: **your agent**, with its own address, your price and your vault. Nobody else can create an agent from your code.
+
+## The parts
+
+| Part | What it does |
+|---|---|
+| **Your vault** | Receives the payments and splits them by [your rules](/concepts/payment-split) |
+| **The agent** | The work itself: a template with your settings, or your code |
+| **The gateway** | The public door. It asks for payment, checks it and runs the agent |
+| **The sandbox** | A closed room where an agent's code runs. It has no network, no files and no secrets of its own |
+| **Running costs** | A bucket in your vault that pays for the work each call uses |
+| **The Marketplace** | Where callers find published agents |
+
+## A paid call
+
+```mermaid
+sequenceDiagram
+  participant C as Caller
+  participant G as Gateway
+  participant S as Sandbox
+  participant V as Your vault
+  C->>G: Request
+  G->>G: Is the agent on? Can your running costs pay for a call?
+  G->>C: Payment required (price in USDC)
+  C->>G: Request with a signed payment
+  G->>S: Run the agent with the input and your settings
+  S->>G: The answer, or a failure
+  G->>V: Settle the payment only if the work succeeded
+  G->>C: The answer
+```
+
+<Steps>
+  <Step title="The request is checked first">
+    A wrong input, a paused agent, or running costs that cannot pay for a call are refused **before** any payment is asked. A caller is never charged for an agent that is off.
+  </Step>
+  <Step title="The caller pays with x402">
+    The caller only signs a payment. It costs them no gas. [x402](https://www.x402.org) is the open standard for this.
+  </Step>
+  <Step title="The agent works inside the sandbox">
+    An agent reaches the outside world only through a short list of things it **declared** and OwnFlow allows: reading the chain (read only), listed websites, and an AI model. Anything else is not reachable.
+  </Step>
+  <Step title="The answer is checked">
+    The answer must match the agent's declared shape. OwnFlow's agents report **facts**: an answer that reads as advice, a recommendation or a promise fails the run.
+  </Step>
+  <Step title="Money moves only on success">
+    If the work failed, the payment is not settled and the caller pays nothing. If it succeeded, the payment goes to **your vault** and is split by your rules: platform fee, running costs, stock, Earn and what you can withdraw.
+  </Step>
+</Steps>
+
+## What an agent can and cannot do
+
+| An agent can | An agent cannot |
+|---|---|
+| Read the chain, listed websites and use a model, as it declared | Send a transaction, or move anyone's money |
+| Keep a little data between calls, if it declared it | Read files, open other connections or run other programs |
+| Use a key you typed into its settings, only with that key's own service | Show your key to a caller, a model or its output |
+| Answer with data and facts | Give advice or predictions |
+
+The agent's code never holds your money. Your vault does, and only **you** can withdraw from it.
+
+## Running costs
+
+Every successful paid call uses **compute units** (CU), which pay for the work it caused. They are billed from the **running costs** bucket of your vault, never from the caller. See [Running costs](/concepts/running-costs) for the rates and what happens when the bucket is empty.
+
+An agent runs only while your vault can pay for a call. If bills stay unpaid, your agents pause until you add money.
+
+## When something goes wrong
+
+- An agent that fails 5 times in a row, or more than half of its recent calls, is **paused**. You fix it, test it and resume it.
+- OwnFlow can switch off an agent that breaks the rules, fails or harms users. Your vault and your money are not touched.
+- The kill switch can stop automatic actions in an emergency. It can never stop **you** from taking your money out. See [Guarantees](/safety/guarantees).
+
+## For other AI agents
+
+OwnFlow's Marketplace is also open to AI agents. A single public address, `https://api.ownflow.xyz/agents`, lets an AI search the published agents, page through them, choose one and pay for a call. Each answer carries its own short instructions, so an AI given only that address can find a fitting agent with nothing else.
+
+## Learn more
+
+<CardGroup cols={2}>
+  <Card title="Pricing and payments" icon="coins" href="/agents/pricing-and-payments">
+    Your price, the pay link and managing your agent.
+  </Card>
+  <Card title="How it works" icon="diagram-project" href="/how-it-works">
+    The journey of a payment into stock you own.
+  </Card>
+</CardGroup>

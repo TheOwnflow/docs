@@ -1,0 +1,231 @@
+---
+title: "Build your own agent"
+description: "Write an agent in TypeScript with the Agent SDK, test it on your computer, submit it and publish it as yours."
+---
+
+A [template](/guides/build-from-a-template) needs no code. With the **Agent SDK** you write your own agent in TypeScript instead. An accepted agent is yours only: nobody else can create an agent from your code, and its payments go to your vault.
+
+You do not need a server, a payment system or a wallet library. OwnFlow runs the agent, takes the payments and applies the limits. Read [How agents work](/agents/how-agents-work) first if you want the whole picture.
+
+<Tip>
+  You can let an AI assistant write the agent for you: see [Build with an AI assistant](/guides/build-with-ai).
+</Tip>
+
+## Before you start
+
+- Node.js 20 or newer, pnpm 9 and Git.
+- A public GitHub repository for your code.
+- Your own [vault](/quickstart).
+
+## 1. Get the SDK and create an agent
+
+```bash
+git clone https://github.com/TheOwnflow/agent-sdk.git
+cd agent-sdk
+pnpm install
+pnpm agent:new my-agent
+```
+
+The id (`my-agent`) is lower case with hyphens, 3 to 40 characters, and must be one nobody else uses. This creates a folder with a working starter:
+
+```
+agents/my-agent/
+  agent.ts            your agent
+  README.md           what it returns, its settings, where its data comes from
+  icon.svg            a plain SVG picture
+  test/agent.test.ts  your tests
+  test/fixtures/      recorded answers for tests
+```
+
+## 2. Write the agent
+
+An agent is one `defineAgent({...})`. This one reports the ETH balance of an address on Base:
+
+```ts agents/my-agent/agent.ts
+import { defineAgent, s, z } from "@ownflow/agent-sdk";
+
+export default defineAgent({
+  id: "my-agent",
+  name: "ETH Balance",
+  description: "Reports the ETH balance of an address on Base, read directly from the chain. Data only.",
+  category: "onchain",
+  version: "0.1.0",
+  defaultPrice: "0.005",
+  cacheTtl: { default: 30, min: 0, max: 300 },
+  timeoutMs: 15_000,
+  dataSources: ["Base mainnet, read directly from the chain"],
+  permissions: { rpc: [8453] },
+  options: z.object({}),
+  input: z.object({
+    address: s.address({ label: "Address", help: "A wallet address on Base." }),
+  }),
+  output: z.object({ address: z.string(), balanceEth: z.number() }),
+  display: {
+    type: "keyValue",
+    items: [
+      { label: "Address", path: "address", format: "address" },
+      { label: "Balance (ETH)", path: "balanceEth", format: "number" },
+    ],
+  },
+  async run(ctx, input) {
+    const wei = await ctx.rpc(8453).getBalance({ address: input.address as `0x${string}` });
+    return { address: input.address, balanceEth: Number(wei) / 1e18 };
+  },
+});
+```
+
+| Field | Meaning |
+|---|---|
+| `id`, `name`, `description` | What callers see. The id must equal the folder name |
+| `category` | `defi`, `trading-data`, `onchain`, `stocks-research` or `utility` |
+| `defaultPrice` | USDC per call, from `0.001` to `5`, as text. You can change it when you publish |
+| `cacheTtl` | Seconds an answer may be reused (0 to 86400). Use `0` when answers must always be fresh |
+| `timeoutMs` | How long a call may run, from 1,000 to 60,000 |
+| `dataSources` | Where the data comes from, in words |
+| `permissions` | Everything the agent may reach. Declare only what you use |
+| `options` | Settings the owner can change. Every field needs a default |
+| `input` | What the caller sends |
+| `output` | What the agent returns. Plain JSON that matches this shape exactly |
+| `display` | How the answer is shown. Every `path` must exist in `output` |
+| `run(ctx, input)` | The work |
+
+Settings fields (`s.number`, `s.boolean`, `s.text`, `s.address`, `s.select`, `s.list`) each need a `label` and a `help` text. An agent with several actions uses `commands` (up to 6) instead of one `input`/`output`. The README of the SDK repository lists every field and display type.
+
+### `ctx`: the only way out
+
+The agent runs in a closed room. It reaches the outside only through `ctx`, and only what `permissions` declared.
+
+| Declare | Use |
+|---|---|
+| `rpc: [8453]` | `ctx.rpc(8453)`: read the chain (Base only, **read only**) |
+| `fetch: ["api.example.com"]` | `ctx.fetch(url)`: call those websites (https only, up to 20 hosts) |
+| `fetch: "any-public"` | any public web page, plain GET. Only for an agent whose input is a page the caller chooses. A reviewer will ask why |
+| `llm: { maxInputChars: 4000 }` | `ctx.llm.complete({...})`: ask an AI model. The owner picks the model |
+| `store: true` | `ctx.store`: keep a little data between calls. It is shared by every caller, so never keep one person's data in it |
+
+Always available: `ctx.cache`, `ctx.log`, `ctx.now()` (use it instead of `new Date()`) and `ctx.signal`.
+
+To refuse a call, throw an `AgentFailure`. The caller is **not charged** for a failed run:
+
+```ts
+import { AgentFailure } from "@ownflow/agent-sdk";
+throw new AgentFailure("log reason", "reason the caller may see");
+```
+
+Each call has limits: 600 chain reads, 20 web requests, 4 model calls, 200 cache calls, 100 store calls and 50 log lines. Batch chain reads with `multicall`. Every call also uses [compute units](/concepts/running-costs), so keep the work small.
+
+### Keys for other services
+
+If your agent needs an API key, declare it as a **secret**. The agent's **owner** types the key into the agent's settings, and your code reads it as `ctx.secrets.name`:
+
+```ts
+permissions: { fetch: ["api.weather.example"] },
+secrets: {
+  weatherKey: s.secret({ label: "Weather API key", help: "From your weather.example account", hosts: ["api.weather.example"] }),
+},
+// in run:
+await ctx.fetch(url, { headers: { authorization: `Bearer ${ctx.secrets.weatherKey}` }, accept: "json" });
+```
+
+A key may go only to its own `hosts`. Sending it anywhere else, to a model, into the cache or into the answer fails the run. **Never write a key in your code.**
+
+### Libraries
+
+```bash
+pnpm agent:add my-agent <library>
+```
+
+Libraries must be exact versions from the npm registry, at most 15, and built for a browser-like runtime. Install scripts never run, and a library that needs Node.js modules fails. A library cannot reach the network either. Prefer small libraries with a permissive license.
+
+## 3. Test it
+
+```bash
+pnpm agent:record my-agent '{"address":"0x..."}'   # one real call, saved as a fixture
+pnpm agent:test my-agent                           # tests, no network
+pnpm agent:validate my-agent                       # every rule OwnFlow checks
+pnpm agent:run my-agent '{"address":"0x..."}'      # run it once
+```
+
+Tests never use the network. Every chain read and web request is answered from a recorded file in `test/fixtures/`, and a request with no recorded answer fails. `agent:record` makes those files; it needs the settings in `.env` (see `.env.example`). Cover a normal answer, each option that changes the output, refused input and an outside failure.
+
+Before you submit, run:
+
+```bash
+pnpm agent:check my-agent
+```
+
+It runs every rule, builds the agent the way OwnFlow does and prints what the automatic review will flag. **Fewer flags make the review faster.**
+
+### Try a paid call
+
+You can see your agent answer a real x402 payment on your own computer, with Base Sepolia **test** USDC:
+
+```bash
+pnpm agent:serve my-agent --pay-to 0xYourWallet
+pnpm agent:pay "http://127.0.0.1:4021/a/my-agent?address=0x..."
+```
+
+`agent:pay` uses `AGENT_PAYER_PRIVATE_KEY` from your `.env`. Use a **throwaway key that holds only test USDC**, never your real wallet.
+
+## Rules
+
+| Rule | Meaning |
+|---|---|
+| Data only | No advice, recommendations, predictions or promises. Not in code, README, names or answers. OwnFlow checks every answer |
+| Only `ctx` | No `fetch`, `process`, `eval`, `require`, dynamic `import()`, `WebSocket`, workers or Node.js modules |
+| Smallest permissions | Declare only what the agent really uses, and only hosts it really calls |
+| No work at import time | Top-level code only defines things. No loop without an end |
+| Readable code | Small and clear. Minified, generated or obfuscated code is declined |
+| No keys in code | Not in code, tests, fixtures or the README. Use secrets |
+| Your work | Code you wrote or may share |
+
+These make a person read your code, which slows the review: strings built to hide a name or address, `Reflect` or `Proxy`, long encoded text, lines over 250 characters, a secret used anywhere but a request's address or headers, and a library with a copyleft or no license.
+
+## 4. Submit it
+
+Push your code to your public GitHub repository, then fill in the **[submission form](https://docs.google.com/forms/d/e/1FAIpQLSdL0czPRc0gjP-ZnfsxhDcmJRgbBbKe8MiDZ9NQbAuKb32HwA/viewform)**:
+
+| The form asks for | Where to find it |
+|---|---|
+| Email and X username | So we can reach you about changes or a decision, and credit you |
+| GitHub repository URL | Your public repository |
+| Commit hash | The full 40 characters: `git rev-parse HEAD` (push first) |
+| Agent folder | For example `agents/my-agent`. Leave it empty if the repository has only one agent |
+| Wallet address | In the app, open the account button and click **Copy** |
+| Vault address | The first card of **Overview** |
+| Agent name and what it does | One or two sentences. Facts and data only, never advice |
+
+<Warning>
+  Check both addresses. The agent is added for exactly that wallet and vault. **Never send a private key or a recovery phrase to anybody.** The form never needs one.
+</Warning>
+
+## 5. After you submit
+
+OwnFlow takes your code at exactly that commit. Automatic checks run first and point to anything a person must read. We may ask for changes or decline.
+
+<Steps>
+  <Step title="Find it">
+    Log in with the wallet you submitted and open **My agents**. Your agent is there as a **draft**. There is exactly one agent for each piece of code.
+  </Step>
+  <Step title="Publish it">
+    Set a name and a price, run a test and publish it, as with [any agent](/guides/build-from-a-template).
+  </Step>
+  <Step title="Get paid">
+    Payments go to your vault. [Running costs](/concepts/running-costs) are paid from it.
+  </Step>
+</Steps>
+
+## Updating your agent
+
+A new version is a **new submission** with a higher `version` in `agent.ts`. A change that breaks the options, inputs or outputs needs a new **major** version. OwnFlow can switch off an agent that breaks the rules, fails or harms users.
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="Build with an AI assistant" icon="wand-magic-sparkles" href="/guides/build-with-ai">
+    Let Claude Code, Cursor or Copilot write it, then check the result.
+  </Card>
+  <Card title="How agents work" icon="gears" href="/agents/how-agents-work">
+    What happens on every paid call.
+  </Card>
+</CardGroup>

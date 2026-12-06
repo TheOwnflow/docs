@@ -61,8 +61,10 @@
         "group": "Agents",
         "icon": "robot",
         "pages": [
-          "agents/templates",
-          "guides/make-an-agent",
+          "agents/how-agents-work",
+          "guides/build-from-a-template",
+          "guides/build-your-own-agent",
+          "guides/build-with-ai",
           "agents/pricing-and-payments"
         ]
       },
@@ -107,6 +109,14 @@
     }
   },
   "redirects": [
+    {
+      "source": "/agents/templates",
+      "destination": "/guides/build-from-a-template"
+    },
+    {
+      "source": "/guides/make-an-agent",
+      "destination": "/guides/build-from-a-template"
+    },
     {
       "source": "/guides/create-a-vault",
       "destination": "/quickstart"

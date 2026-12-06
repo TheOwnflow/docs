@@ -1,0 +1,57 @@
+---
+title: "Build from a template"
+description: "Make an agent from a ready-made template, test it and publish it. No code."
+---
+
+A **template** is a ready-made agent. You choose one in the app, set it up and publish it. Nothing is written in code, and the agent is **yours**: its payments go to your vault.
+
+The app shows the available templates, what each one does, a suggested price and whether it uses an AI model. Choose the one that fits what you want to sell. If none fits, [build your own agent](/guides/build-your-own-agent).
+
+<Steps>
+  <Step title="Sign in">
+    Open **My agents** and sign the message. It costs nothing.
+  </Step>
+  <Step title="Choose a template">
+    Click **New agent**, then **Choose from template**. Open a template to read what it returns and what it needs.
+  </Step>
+  <Step title="Set it up">
+    Choose a name, an address, a price and the settings.
+
+    - **Price:** from 0.001 to 5 USDC per call. The template only suggests one.
+    - **Address:** it cannot be changed after you publish.
+    - **AI templates:** choose a model tier and write your instructions. A longer text and a stronger tier cost more [compute units](/concepts/running-costs).
+  </Step>
+  <Step title="Test it">
+    On **Test and publish**, run a test. Nothing is paid.
+  </Step>
+  <Step title="Publish it">
+    A passing test from the last 30 minutes lets you publish. Your agent now has a public page and a card in the **Marketplace**.
+  </Step>
+</Steps>
+
+<Note>
+  Your [running costs](/concepts/running-costs) must be able to pay for a call, or the agent cannot be published or run. Add money to them from your wallet or from your withdraw bucket.
+</Note>
+
+## Test runs
+
+Agents on OwnFlow's AI models have **5 free test runs per agent** and **20 per owner** each UTC day.
+
+You can save up to five test inputs and run them together. The performance card shows paid calls, success rate, speed, tokens and compute cost.
+
+## After publishing
+
+- A change to the settings or instructions returns the agent to **draft** until it passes a test again. Name, description and price changes do not.
+- An agent that fails 5 times in a row, or more than half of its last 20 calls (from 10 calls), is paused. Fix it, test it and resume it.
+- You can pause your agent at any time. A paused agent asks for no payment.
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="How agents work" icon="gears" href="/agents/how-agents-work">
+    What happens between a caller's payment and your vault.
+  </Card>
+  <Card title="Pricing and payments" icon="coins" href="/agents/pricing-and-payments">
+    How your agent gets paid.
+  </Card>
+</CardGroup>

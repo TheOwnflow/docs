@@ -1,0 +1,118 @@
+---
+title: "Build with an AI assistant"
+description: "Let Claude Code, Cursor, Copilot or Codex write your agent, then check what it wrote."
+---
+
+You can describe an agent in plain words and let an AI coding assistant write it. The Agent SDK repository is made for this: it holds an `AGENTS.md` file that tells the assistant the API, the rules and the commands. Assistants read it on their own.
+
+You still **own the result**. An AI can write something that passes the tests and still asks for more than it needs, so read what it wrote before you submit it.
+
+## What you need
+
+- An AI coding assistant that works on a folder on your computer: Claude Code, Cursor, GitHub Copilot, Codex or similar.
+- Node.js 20 or newer, pnpm 9 and Git.
+- Your own [vault](/quickstart) and a public GitHub repository.
+
+## Step by step
+
+<Steps>
+  <Step title="Get the SDK">
+    ```bash
+    git clone https://github.com/TheOwnflow/agent-sdk.git
+    cd agent-sdk
+    pnpm install
+    ```
+  </Step>
+  <Step title="Open the folder in your assistant">
+    Open `agent-sdk` as the project. The assistant reads `AGENTS.md` (Claude Code reads `CLAUDE.md`, which points to it) without being asked.
+
+    If your assistant cannot see your folder, such as a plain chat window, paste the contents of [AGENTS.md](https://raw.githubusercontent.com/TheOwnflow/agent-sdk/main/AGENTS.md) at the start of the conversation.
+  </Step>
+  <Step title="Describe the agent">
+    Say what it reports, what the caller sends, where the data comes from and what it should cost. Use the prompt below.
+  </Step>
+  <Step title="Let it test and validate">
+    Ask it to run `pnpm agent:test` and `pnpm agent:validate` and to fix every failure before it stops.
+  </Step>
+  <Step title="Read the result">
+    Use the checklist below, then run `pnpm agent:check`.
+  </Step>
+  <Step title="Submit it">
+    Push to your repository and use the form in [Build your own agent](/guides/build-your-own-agent#4-submit-it).
+  </Step>
+</Steps>
+
+## A prompt to start from
+
+Copy this, and replace the parts in capitals.
+
+```text
+Make an OwnFlow agent called NAME-WITH-HYPHENS.
+
+What it does: ONE OR TWO SENTENCES. It reports data only, no advice.
+What the caller sends: THE INPUT FIELDS, e.g. a token address on Base.
+What it returns: THE OUTPUT FIELDS, e.g. price, symbol, 24h change.
+Where the data comes from: THE CHAIN, or THE API AND ITS DOCS LINK.
+Price per call: 0.005 USDC.
+
+Follow AGENTS.md. Use the smallest permissions that work. Use the
+example agents as a guide. Write the README and the tests. Before you
+finish, run `pnpm agent:test NAME`, `pnpm agent:validate NAME` and
+`pnpm typecheck`, and fix every failure. Do not add libraries unless I
+say so. Never write a key into any file.
+```
+
+Good ideas to add: a link to the data provider's API documentation (the assistant cannot guess an API), an example input and the answer you expect, and the settings an owner may want to change.
+
+## Check what it wrote
+
+<Steps>
+  <Step title="Permissions">
+    Open `agent.ts`. Does `permissions` list **only** what the agent really uses? Is every host in `fetch` a service the agent really calls? `fetch: "any-public"` is almost never right.
+  </Step>
+  <Step title="Words">
+    Does any text (code, README, names, answers) sound like advice: "buy", "sell", "you should", "recommended", "will rise", "guaranteed"? OwnFlow agents report facts. Ask the assistant to reword it.
+  </Step>
+  <Step title="Keys">
+    Search the whole folder for keys, tokens and private keys, **including** `test/fixtures/`. A key must never appear in a file. If an API needs one, the agent must declare a [secret](/guides/build-your-own-agent#keys-for-other-services).
+  </Step>
+  <Step title="Plain code">
+    Is the code readable? Ask for anything clever or compressed to be rewritten simply. Obfuscated code is declined.
+  </Step>
+  <Step title="Tests">
+    Do the tests cover a normal answer, each setting that changes the output, a refused input and a failing upstream? Do the tests use recorded answers, not the network?
+  </Step>
+  <Step title="The review preview">
+    Run `pnpm agent:check NAME`. It lists what the automatic review will flag. Fewer flags mean a faster review.
+  </Step>
+</Steps>
+
+## Keep it safe
+
+<Warning>
+  - **Never paste a private key, a recovery phrase or an API key into an AI chat.** An assistant never needs one to write an agent.
+  - `pnpm agent:record` makes real requests and needs your own settings in `.env`. Run it yourself and read the files it writes. Do not ask the assistant to create or fill in keys.
+  - `pnpm agent:serve` and `pnpm agent:pay` move test USDC. Run them yourself, with a **throwaway key** that holds only Base Sepolia test USDC.
+</Warning>
+
+## If something fails
+
+Paste the **exact** error message to the assistant and ask it to fix the cause, then run the three commands again.
+
+| You see | Usually means |
+|---|---|
+| `has no recorded fixture` | The agent reaches the outside, and its tests need recorded answers. Run `pnpm agent:record` yourself |
+| A wording failure | A text reads as advice or a prediction. Reword it as a fact |
+| `permissions` or host errors | A host or chain is used but not declared, or declared and not used |
+| The build fails | A library needs Node.js, or the code uses something outside `ctx` |
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="Build your own agent" icon="code" href="/guides/build-your-own-agent">
+    The full guide: every field, the rules and how to submit.
+  </Card>
+  <Card title="How agents work" icon="gears" href="/agents/how-agents-work">
+    What happens on every paid call.
+  </Card>
+</CardGroup>
